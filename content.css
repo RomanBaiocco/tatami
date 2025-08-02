@@ -1,0 +1,11 @@
+#element-selector-overlay {
+  transition: all 0.1s ease;
+}
+
+body.element-selecting {
+  cursor: crosshair !important;
+}
+
+body.element-selecting * {
+  cursor: crosshair !important;
+}

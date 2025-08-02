@@ -1,0 +1,15 @@
+{
+  "name": "element-selector-extension",
+  "version": "1.0.0",
+  "description": "Chrome extension for selecting browser elements",
+  "scripts": {
+    "build": "bun run build:ts",
+    "build:ts": "tsc",
+    "watch": "tsc --watch",
+    "dev": "bun run watch"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.268",
+    "typescript": "^5.0.0"
+  }
+}
