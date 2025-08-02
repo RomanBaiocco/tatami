@@ -5,7 +5,8 @@
   "description": "Select browser elements like the browser developer tools",
   "permissions": [
     "activeTab",
-    "scripting"
+    "scripting",
+    "clipboardWrite"
   ],
   "action": {
     "default_popup": "popup.html",

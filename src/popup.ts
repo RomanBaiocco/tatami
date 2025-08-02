@@ -6,11 +6,18 @@ interface ElementData {
 }
 
 interface Message {
-  action: 'startSelection' | 'stopSelection' | 'elementSelected';
+  action: 'startSelection' | 'stopSelection' | 'elementSelected' | 'captureScreenshot' | 'copyToClipboard';
   selector?: string;
   tagName?: string;
   text?: string;
   attributes?: Record<string, string>;
+  elementRect?: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  };
+  imageData?: string;
 }
 
 class PopupController {

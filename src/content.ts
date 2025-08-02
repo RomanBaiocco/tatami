@@ -6,11 +6,18 @@ interface ElementData {
 }
 
 interface Message {
-  action: 'startSelection' | 'stopSelection' | 'elementSelected';
+  action: 'startSelection' | 'stopSelection' | 'elementSelected' | 'captureScreenshot' | 'copyToClipboard';
   selector?: string;
   tagName?: string;
   text?: string;
   attributes?: Record<string, string>;
+  elementRect?: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  };
+  imageData?: string;
 }
 
 interface SelectionState {
@@ -149,6 +156,9 @@ class ElementSelector {
       attributes
     };
     
+    // Take screenshot of the selected element
+    this.captureElementScreenshot(element);
+    
     chrome.runtime.sendMessage({
       action: 'elementSelected',
       ...elementData
@@ -189,13 +199,65 @@ class ElementSelector {
     this.state.lastHighlightedElement = null;
   }
 
+  private async captureElementScreenshot(element: Element): Promise<void> {
+    try {
+      const rect = element.getBoundingClientRect();
+      const elementRect = {
+        x: rect.left + window.pageXOffset,
+        y: rect.top + window.pageYOffset,
+        width: rect.width,
+        height: rect.height
+      };
+      
+      console.log('📸 Starting screenshot capture for element:', element.tagName);
+      console.log('📐 Element bounds:', elementRect);
+      
+      // Send message to background script to capture screenshot
+      const response = await chrome.runtime.sendMessage({
+        action: 'captureScreenshot',
+        elementRect
+      });
+      
+      console.log('📨 Screenshot request response:', response);
+    } catch (error) {
+      console.error('❌ Error capturing screenshot:', error);
+    }
+  }
+
+  private async copyImageToClipboard(imageData: string): Promise<void> {
+    try {
+      console.log('📋 Content script: Attempting to copy to clipboard...');
+      
+      // Convert data URL to blob
+      const response = await fetch(imageData);
+      const blob = await response.blob();
+      
+      console.log('📄 Blob type:', blob.type, 'size:', blob.size, 'bytes');
+      
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          [blob.type]: blob
+        })
+      ]);
+      
+      console.log('✅ Screenshot successfully copied to clipboard! 🎉');
+      console.log('💡 You can now paste it with Cmd+V');
+    } catch (error) {
+      console.error('❌ Error copying to clipboard:', error);
+    }
+  }
+
   private setupMessageListener(): void {
-    chrome.runtime.onMessage.addListener((request: Message, sender, sendResponse) => {
+    chrome.runtime.onMessage.addListener(async (request: Message, sender, sendResponse) => {
       if (request.action === 'startSelection') {
         this.startSelecting();
         sendResponse({ success: true });
       } else if (request.action === 'stopSelection') {
         this.stopSelecting();
+        sendResponse({ success: true });
+      } else if (request.action === 'copyToClipboard' && request.imageData) {
+        console.log('📥 Received image data for clipboard copy');
+        await this.copyImageToClipboard(request.imageData);
         sendResponse({ success: true });
       }
     });
