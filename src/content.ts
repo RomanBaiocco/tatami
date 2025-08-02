@@ -1,4 +1,23 @@
-import { ElementData, Message, SelectionState } from './types';
+interface ElementData {
+  selector: string;
+  tagName: string;
+  text: string;
+  attributes: Record<string, string>;
+}
+
+interface Message {
+  action: 'startSelection' | 'stopSelection' | 'elementSelected';
+  selector?: string;
+  tagName?: string;
+  text?: string;
+  attributes?: Record<string, string>;
+}
+
+interface SelectionState {
+  isSelecting: boolean;
+  lastHighlightedElement: Element | null;
+  overlay: HTMLElement | null;
+}
 
 class ElementSelector {
   private state: SelectionState = {
@@ -20,10 +39,13 @@ class ElementSelector {
     this.state.overlay.style.cssText = `
       position: absolute;
       pointer-events: none;
-      z-index: 999999;
+      z-index: 2147483647;
       border: 2px solid #007acc;
       background-color: rgba(0, 122, 204, 0.1);
       box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      display: none;
     `;
     document.body.appendChild(this.state.overlay);
   }
@@ -42,10 +64,13 @@ class ElementSelector {
     const scrollX = window.pageXOffset || document.documentElement.scrollLeft;
     const scrollY = window.pageYOffset || document.documentElement.scrollTop;
     
-    this.state.overlay.style.left = (rect.left + scrollX) + 'px';
-    this.state.overlay.style.top = (rect.top + scrollY) + 'px';
-    this.state.overlay.style.width = rect.width + 'px';
-    this.state.overlay.style.height = rect.height + 'px';
+    // Account for border width in positioning
+    const borderWidth = 2;
+    
+    this.state.overlay.style.left = (rect.left + scrollX - borderWidth) + 'px';
+    this.state.overlay.style.top = (rect.top + scrollY - borderWidth) + 'px';
+    this.state.overlay.style.width = (rect.width + borderWidth * 2) + 'px';
+    this.state.overlay.style.height = (rect.height + borderWidth * 2) + 'px';
     this.state.overlay.style.display = 'block';
   }
 
@@ -112,13 +137,16 @@ class ElementSelector {
     
     this.stopSelecting();
     
+    const attributes: Record<string, string> = {};
+    Array.from(element.attributes).forEach(attr => {
+      attributes[attr.name] = attr.value;
+    });
+    
     const elementData: ElementData = {
       selector,
       tagName: element.tagName,
       text: element.textContent?.substring(0, 100) || '',
-      attributes: Object.fromEntries(
-        Array.from(element.attributes).map(attr => [attr.name, attr.value])
-      )
+      attributes
     };
     
     chrome.runtime.sendMessage({

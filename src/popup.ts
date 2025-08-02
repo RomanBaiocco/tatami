@@ -1,4 +1,17 @@
-import { ElementData, Message } from './types';
+interface ElementData {
+  selector: string;
+  tagName: string;
+  text: string;
+  attributes: Record<string, string>;
+}
+
+interface Message {
+  action: 'startSelection' | 'stopSelection' | 'elementSelected';
+  selector?: string;
+  tagName?: string;
+  text?: string;
+  attributes?: Record<string, string>;
+}
 
 class PopupController {
   private isSelecting = false;

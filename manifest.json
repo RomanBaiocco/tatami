@@ -20,5 +20,14 @@
   ],
   "background": {
     "service_worker": "dist/background.js"
+  },
+  "commands": {
+    "start-selection": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+C",
+        "mac": "Command+Shift+E"
+      },
+      "description": "Start element selection"
+    }
   }
 }
