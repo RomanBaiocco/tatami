@@ -202,15 +202,22 @@ class ElementSelector {
   private async captureElementScreenshot(element: Element): Promise<void> {
     try {
       const rect = element.getBoundingClientRect();
+      
+      // Account for device pixel ratio
+      const pixelRatio = window.devicePixelRatio || 1;
+      
+      // Only use the visible viewport coordinates (no scroll offset needed for captureVisibleTab)
       const elementRect = {
-        x: rect.left + window.pageXOffset,
-        y: rect.top + window.pageYOffset,
-        width: rect.width,
-        height: rect.height
+        x: rect.left * pixelRatio,
+        y: rect.top * pixelRatio,
+        width: rect.width * pixelRatio,
+        height: rect.height * pixelRatio
       };
       
       console.log('📸 Starting screenshot capture for element:', element.tagName);
-      console.log('📐 Element bounds:', elementRect);
+      console.log('📐 Element bounds (original):', { x: rect.left, y: rect.top, width: rect.width, height: rect.height });
+      console.log('📱 Device pixel ratio:', pixelRatio);
+      console.log('📐 Element bounds (adjusted):', elementRect);
       
       // Send message to background script to capture screenshot
       const response = await chrome.runtime.sendMessage({
