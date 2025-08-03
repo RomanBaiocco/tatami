@@ -18,6 +18,7 @@ interface Message {
     height: number;
   };
   imageData?: string;
+  htmlContent?: string;
 }
 
 class PopupController {

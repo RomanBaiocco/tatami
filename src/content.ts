@@ -18,6 +18,7 @@ interface Message {
     height: number;
   };
   imageData?: string;
+  htmlContent?: string;
 }
 
 interface SelectionState {
@@ -138,9 +139,11 @@ class ElementSelector {
     
     const element = event.target as HTMLElement;
     const selector = this.getElementSelector(element);
+    const isOptionClick = event.altKey;
     
     console.log('Selected element:', element);
     console.log('CSS Selector:', selector);
+    console.log('🔍 Option/Alt key pressed:', isOptionClick);
     
     this.stopSelecting();
     
@@ -156,8 +159,19 @@ class ElementSelector {
       attributes
     };
     
-    // Take screenshot of the selected element
-    this.captureElementScreenshot(element);
+    // Get HTML content of the selected element
+    const htmlContent = this.getElementHTML(element);
+    console.log('📝 Extracted HTML:', htmlContent);
+    
+    if (isOptionClick) {
+      // Option+Click: Copy only HTML
+      console.log('📝 Option+Click detected: Copying HTML only');
+      this.copyHTMLToClipboard(htmlContent);
+    } else {
+      // Normal Click: Copy only screenshot
+      console.log('📸 Normal click detected: Copying screenshot only');
+      this.captureElementScreenshot(element);
+    }
     
     chrome.runtime.sendMessage({
       action: 'elementSelected',
@@ -231,26 +245,79 @@ class ElementSelector {
     }
   }
 
+  private getElementHTML(element: Element): string {
+    // Get the outer HTML of the element
+    const outerHTML = element.outerHTML;
+    
+    // Format the HTML nicely
+    return this.formatHTML(outerHTML);
+  }
+
+  private formatHTML(html: string): string {
+    // Simple HTML formatting
+    let formatted = html;
+    let indent = 0;
+    const tab = '  ';
+    
+    formatted = formatted.replace(/></g, '>\n<');
+    
+    const lines = formatted.split('\n');
+    const formattedLines = lines.map(line => {
+      line = line.trim();
+      if (line.startsWith('</')) {
+        indent = Math.max(0, indent - 1);
+      }
+      const result = tab.repeat(indent) + line;
+      if (line.startsWith('<') && !line.startsWith('</') && !line.endsWith('/>')) {
+        indent++;
+      }
+      return result;
+    });
+    
+    return formattedLines.join('\n');
+  }
+
   private async copyImageToClipboard(imageData: string): Promise<void> {
     try {
-      console.log('📋 Content script: Attempting to copy to clipboard...');
+      console.log('📋 Content script: Copying screenshot to clipboard...');
       
       // Convert data URL to blob
       const response = await fetch(imageData);
-      const blob = await response.blob();
+      const imageBlob = await response.blob();
       
-      console.log('📄 Blob type:', blob.type, 'size:', blob.size, 'bytes');
+      console.log('📄 Image blob type:', imageBlob.type, 'size:', imageBlob.size, 'bytes');
       
+      // Copy only image to clipboard
       await navigator.clipboard.write([
         new ClipboardItem({
-          [blob.type]: blob
+          [imageBlob.type]: imageBlob
         })
       ]);
       
       console.log('✅ Screenshot successfully copied to clipboard! 🎉');
-      console.log('💡 You can now paste it with Cmd+V');
+      console.log('💡 Paste with Cmd+V in image apps');
     } catch (error) {
-      console.error('❌ Error copying to clipboard:', error);
+      console.error('❌ Error copying screenshot to clipboard:', error);
+    }
+  }
+
+  private async copyHTMLToClipboard(htmlContent: string): Promise<void> {
+    try {
+      console.log('📋 Content script: Copying HTML to clipboard...');
+      console.log('📝 HTML content length:', htmlContent.length, 'characters');
+      
+      // Copy only HTML to clipboard
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          'text/html': new Blob([htmlContent], { type: 'text/html' }),
+          'text/plain': new Blob([htmlContent], { type: 'text/plain' })
+        })
+      ]);
+      
+      console.log('✅ HTML successfully copied to clipboard! 🎉');
+      console.log('💡 Paste with Cmd+V in code editors');
+    } catch (error) {
+      console.error('❌ Error copying HTML to clipboard:', error);
     }
   }
 

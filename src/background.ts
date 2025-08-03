@@ -11,6 +11,7 @@ interface Message {
     height: number;
   };
   imageData?: string;
+  htmlContent?: string;
 }
 
 chrome.runtime.onMessage.addListener((request: Message, sender, sendResponse) => {
